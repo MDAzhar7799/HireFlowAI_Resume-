@@ -366,7 +366,7 @@ Through this project, I gained practical experience in:
 **Md Azhar**
 
 - GitHub: https://github.com/MDAzhar7799
-- Portfolio: https://azhar-portfolio7799.netlify.app/
+- Portfolio: https://mdazhar-portfolio1.netlify.app/
 - LinkedIn: https://linkedin.com/in/mdazhar7/
 
 ---
