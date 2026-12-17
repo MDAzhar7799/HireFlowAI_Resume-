@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Bot,
   Briefcase,
@@ -27,6 +26,7 @@ import {
   type Job,
   type RagDoc,
 } from "@/lib/api";
+import { AuthView, type AuthUser } from "@/components/AuthView";
 import { DashboardCharts } from "@/components/DashboardCharts";
 import {
   computeAnalytics,
@@ -49,8 +49,8 @@ const STATUS_STYLE: Record<Candidate["status"], string> = {
 };
 
 export default function HomePage() {
-  const router = useRouter();
-  const [user, setUser] = useState<{ name: string; email: string; role: string } | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [tab, setTab] = useState<TabKey>("dashboard");
   const [jobs, setJobs] = useState<Job[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -122,22 +122,28 @@ export default function HomePage() {
 
   useEffect(() => {
     const raw = localStorage.getItem("hireflow_user");
-    if (!raw) {
-      router.replace("/login");
-      return;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as AuthUser;
+        if (parsed?.token && parsed?.email) {
+          setUser(parsed);
+          void loadAll();
+        }
+      } catch {
+        localStorage.removeItem("hireflow_user");
+      }
     }
-    try {
-      setUser(JSON.parse(raw));
-    } catch {
-      router.replace("/login");
-      return;
-    }
+    setAuthChecked(true);
+  }, [loadAll]);
+
+  function handleAuthenticated(authedUser: AuthUser) {
+    setUser(authedUser);
     void loadAll();
-  }, [loadAll, router]);
+  }
 
   function handleLogout() {
     localStorage.removeItem("hireflow_user");
-    router.replace("/login");
+    setUser(null);
   }
 
   async function handleCreateJob(e: React.FormEvent) {
@@ -357,6 +363,14 @@ export default function HomePage() {
   }
 
   const pendingCount = approvals.filter((a) => a.status === "PENDING").length;
+
+  if (!authChecked) {
+    return <div className="min-h-screen bg-[#060b16]" />;
+  }
+
+  if (!user) {
+    return <AuthView onAuthenticated={handleAuthenticated} />;
+  }
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#060b16] text-slate-100">
